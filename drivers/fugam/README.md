@@ -9,6 +9,11 @@
 - 无限曲：切在 `A（前奏终点）+ P`，其中 **P = 全轨状态向量 `(seg,cur,anchor,depth,en)`
   连续三段一致的最小周期**；循环接缝与开头无缝；
 - 判据：`|runtime − static| ≤ 1`（差 1 是驱动第一拍在 tick 1 处理首记录，是常数）；
+- **2026-11-28 修正**：`cutoff` 一度写成「第一次回跳 A」而不是 `A + P`，导致只导了前奏
+  （bonnou3 6 首受害，重导后 5.4 → 14.9 分钟）。**切得漂亮 ≠ 放完**——A 与 A+P 差一个 P，
+  而这次 P 比 A 还长，听感上"刚好在循环点结束"很容易误判；
+- `bonnou2_98` 是例外：它的 `.MID` 要**喂原始字节**（驱动自己 XOR 0xA5），
+  且装载走壳的 conin 路径（`AX=0201` 不参与），详见 `docs/FMD-BUILD-MAP.md`；
 - **禁止**：固定 `max_ticks`、「第一次回跳」当终点、按 depth/层号挑周期、按曲目关闭判据。
 
 语义与坑详见 [`docs/FMD-LOOP-F8F9.md`](docs/FMD-LOOP-F8F9.md)；
@@ -25,7 +30,7 @@
 
 ## 状态：已完成（2026-11-27）
 
-**8 个分支 / 12 个 build / 420 首**，全部按静态音序器计算长度并通过 `|runtime − static| ≤ 1`。
+**8 个分支 / 13 个 build / 429 首**。前 12 个 build 按静态音序器算长度并通过 `|runtime − static| ≤ 1`；第 13 个 build（`FMIDIDRV.EXE` 3579，見下表）走运行时装载，切点用「驱动自己停（全轨 enable=0）」判，静态值只作上界。
 
 | build | 轨道表 | 包 | 曲数 |
 |---|---|---|---:|
@@ -38,6 +43,7 @@
 | `FMD.EXE` 5365 / 4601 / 4341 | `0xD18` / `0xCB8` / `0xCD0` | mug-r / venus / oerstd | 47 |
 | `FMD14.EXE` 4341 | `0x0CD2` | sanina_98 | 12 |
 | `FMD7.EXE` 4998 | `0x0E09` | marple98 | 9 |
+| `FMIDIDRV.EXE` 3579 | `0x11BC`（18 × 0x30，壳内） | bonnou2_98 | 9 |
 
 逐 build 的完整档案（含 `df` / `tempo` / `end` / 源变体规则）见
 [`docs/EXPORTER-PROFILES.md`](docs/EXPORTER-PROFILES.md)。

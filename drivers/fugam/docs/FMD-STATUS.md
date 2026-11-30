@@ -57,7 +57,7 @@ build/hootcap/fmd-collection/
 build/audit/fmd-collection-2026-11-27.zip
 ```
 
-内容：**448 个 MIDI**
+内容：**420 个 MIDI**
 
 | 组 | 数量 |
 |---|---:|

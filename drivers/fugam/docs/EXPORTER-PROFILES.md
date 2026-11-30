@@ -41,8 +41,9 @@
 | `FMD.EXE` | 4341 | `0x0CD0` | oerstd98 | 21 | `fe,pass,cycle` | ✅ |
 | `FMD14.EXE` | 4341 | `0x0CD2` | sanina_98 | 12 | `fe,pass,loop` | ✅（与 FMD.EXE 4341 同大小、不同 build） |
 | `FMD5.EXE` | 4485 | `0x0D1A` | fgsel1c / fgsel1m | 32 | `fe,pass,loop` | ✅ |
+| `FMIDIDRV.EXE` | 3579 | `0x11BC`（轨表 18×0x30，壳 `FUGAM_98.COM` 内） | bonnou2_98 | 9 | `fe`（runtime stop：全轨 enable=0） | ✅（静态作上界） |
 
-**合计 420 首**（与仓库 README 的完成清单一致）。
+**合计 429 首**（与仓库 README 的完成清单一致）。
 
 > `image2_98` / `venus_98` 曾在 A、B 两个静态管线里各出一份（音乐一致、编码细节不同）；
 > 现只保留 B 分支那一份，A 的副本已删除。
@@ -54,6 +55,8 @@
 ```text
 2026-11-26  按 build 建档，标记各 build 的 df/tempo/end/src 待查项
 2026-11-27  逐 build 实测轨道表地址；FMD7/FMD13/FMD5/FMD5248 全部跑通
+2026-11-28  补 bonnou2_98（FMIDIDRV 3579）：喂原始字节 + 壳 conin 路径；
+            同时修正 cutoff = A+P（原来只切到 A，丢整段循环体）
             FC 链掩码差异：A/B 代 & 0xFFFC，5248 为 0x00FC
             周期口径最终改为「全轨状态向量连续三段一致」（见 FMD-LOOP-F8F9 §35）
 ```

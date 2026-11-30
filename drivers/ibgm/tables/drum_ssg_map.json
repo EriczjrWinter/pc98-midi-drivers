@@ -1,0 +1,96 @@
+{
+ "_meta": {
+  "source": "photog_98 / IBGM.EXE，1010:3261 tick，逐音单独敲击",
+  "method": "build/ibgm_drum_table.py（每音间隔 96 tick，按 tick 分段抓 reg<=0x0F）",
+  "note_map": "只有 35/36/37/38/40 五面鼓有参数；39 与 41–81 无任何写入（静音）",
+  "regs": {
+   "tone": "0x00/0x01（lo/hi，SSG 通道 A 音高）",
+   "noise": "0x06（噪声频率）",
+   "mixer": "0x07（bit7=端口方向，bit3=noise A，bit0-2/4-5=tone/noise 使能）",
+   "vol": "0x08（通道 A 音量，定值 0x10）",
+   "env": "0x0B/0x0C（包络周期）",
+   "shape": "0x0D=0x00（包络形状固定 0）"
+  },
+  "mixer_polarity": "低有效：0x07 的位 1=关 / 0=开（AY-3-8910 兼容 SSG 的约定；用 ymfm 核心实测：0x07=0x00 有声音、0x07=0x3F 输出恒定直流）",
+  "mixer_bits": {
+   "bit0-2": "tone A/B/C（1=关）",
+   "bit3-5": "noise A/B/C（1=关）",
+   "bit6-7": "端口 A/B 方向位（不发声）"
+  },
+  "classification": {
+   "35/36": "纯音（0x88 → bit3=1 关掉 noise A）",
+   "37/38/40": "tone+noise（0x80 → 低 6 位全 0 = 全开）"
+  },
+  "one_at_a_time": "靠 VOL：只给当前通道写非零音量（0x10），其余通道为 0；不是靠 MIXER"
+ },
+ "35": {
+  "tone": [
+   128,
+   11
+  ],
+  "noise": 12,
+  "mixer": 136,
+  "vol": 16,
+  "env": [
+   243,
+   6
+  ],
+  "shape": 0
+ },
+ "36": {
+  "tone": [
+   52,
+   11
+  ],
+  "noise": 20,
+  "mixer": 136,
+  "vol": 16,
+  "env": [
+   192,
+   3
+  ],
+  "shape": 0
+ },
+ "37": {
+  "tone": [
+   94,
+   0
+  ],
+  "noise": 2,
+  "mixer": 128,
+  "vol": 16,
+  "env": [
+   208,
+   7
+  ],
+  "shape": 0
+ },
+ "38": {
+  "tone": [
+   32,
+   1
+  ],
+  "noise": 4,
+  "mixer": 128,
+  "vol": 16,
+  "env": [
+   82,
+   8
+  ],
+  "shape": 0
+ },
+ "40": {
+  "tone": [
+   78,
+   12
+  ],
+  "noise": 12,
+  "mixer": 128,
+  "vol": 16,
+  "env": [
+   159,
+   7
+  ],
+  "shape": 0
+ }
+}

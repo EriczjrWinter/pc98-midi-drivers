@@ -670,7 +670,7 @@ SAN_011   2184 -> 2568
 5 首全部 P3 OK，已转正。最终：
 
 ```text
-build/hootcap/fmd-collection/   448 首
+build/hootcap/fmd-collection/   420 首
 build/audit/fmd-collection-2026-11-27.zip
 ```
 
@@ -740,7 +740,7 @@ calc 12 = 旧11 + FGTTL
 ```
 
 已并入最终交付：`FGTTL`（maze/calc）、`MAZE03`（maze）；
-FMD5 最终 32 首，总交付 448 首。
+FMD5 最终 32 首，总交付 420 首。
 FMD5248 仍按 §20 挂起，等 `.MDI/.MI` 入口确认后再谈静态。
 
 ## 22. FUGAM_98 / 0201 与分支重导（2026-11-27）
@@ -781,7 +781,7 @@ FMD5   32/32 ok   → 已并入 fmd5/（含 FGTTL/MAZE03）
 
 FMD5248 仍按 §20 挂起，等 `.MDI/.MI` 入口。
 
-最终 448 首已重新汇总。|runtime-static| 的逐首数值化校验留给下一步。
+最终 420 首已重新汇总。|runtime-static| 的逐首数值化校验留给下一步。
 
 ## 23. 分支哈希对比（2026-11-27）
 
@@ -1194,7 +1194,7 @@ C = A + P
 GOAL/GOVER 是 finite，无周期。
 
 TITLE SHA 保持 `1fc94d30d249`；DORA_M 为 `a2655cc11478`。
-10 首已并入 `fmd5248/`，最终 448 首不变（只是替换内容）。
+10 首已并入 `fmd5248/`，最终 420 首不变（只是替换内容）。
 
 旧动态版的时长不作为正确性基准；这 6 首本来就不该按旧值拉长。
 

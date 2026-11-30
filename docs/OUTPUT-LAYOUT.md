@@ -16,6 +16,8 @@ build/_scratch/<session>/                       ← 会话临时产物（随时�
 
 `<driver>` 用短名：`fuga-a` / `fuga-b` / `fuga5` / `mmd` / `fmp` / `msdrv` / `mdrv98` …
 
+**2026-11-30 新增驱动目录**：ibgm（218 首：6 个 SMF 包 + 3 个 .SND 包）、gbgm（41 首）、smf（其余直读 10 包 202 首）、mfd（178 首）。每作品一个子目录，包级报表 _report.csv 在驱动目录下。
+
 **判据**：只要在 `build/hootcap/<driver>/<pack>/` 下出现 `.mid`，审计就认为"这个包已做"。
 
 ## 二、三条硬规则

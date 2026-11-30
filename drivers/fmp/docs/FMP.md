@@ -159,3 +159,15 @@ tick_ms = 2 * cs:[0x6EF] * cs:[0x6F3] / 2457.6     ; 默认 13.74 ms，0x82 命�
 - 导出器 `build/tgl_ffmp.py`，产出 `build/hootcap/fmp/EDGE/`（25 首）与
   `build/hootcap/fmp/SWORD DANCER 増刊号'93/`（13 首 × GS/MT-32）；
 - 技术细节、地址表、循环判定：`drivers/fmp/docs/TGL-FFMP-HANDOFF.md`。
+
+### 比对参考 MIDI 的通用顺序
+
+1. **先比每通道音符数**：逐通道相等 ⇒ 同一份演奏；任一处不等 ⇒ 不同演奏/截断，先别谈音色。
+2. **再比时长**：单遍对单遍；循环曲按「单遍 + 一次循环」对（见上一节）。
+3. **最后才谈音色**：Win 重制版会做 SC-55 / SC-88 分版——
+   戯画《V.G. Perfect Collection》的 VG201_88 与 VG201_55
+   音符数逐通道相同、时长相同，只有 bank/program 不同
+   （SC-88 用 bank 4/8/9 的 SFX 套鼓，SC-55 降级替换）。
+   这类差异属于重制，**不据此回改 PC-98 侧导出**。
+4. **警惕假版本**：VG2_01_SC88.mid 与 VG2_01_GS.mid 字节完全相同（sha256 一致），
+   只改了文件名。拿参考前先算哈希。

@@ -2,7 +2,7 @@
 
 > ## 📌 当前状态（2026-11-27）
 >
-> **风雅已全部解出并交付：8 个分支 / 448 首**，曲尾截断改用**静态音序器**
+> **风雅已全部解出并交付：8 个分支 / 420 首**，曲尾截断改用**静态音序器**
 > （按记录流算长度，不等运行时循环）。本文以下内容是**过程记录**，
 > 其中"结案/无法复现/只交付 A 代"等表述为**当时结论，已被推翻**。
 >
@@ -27,7 +27,7 @@ HOOT 里共 **34 个包**（GS 19 / MT-32 13 + 13 个 Emulation 重复条目 / S
 > - FMD13：34 首，`fmd13`
 > - FMD7：9 首，`fmd7`
 > - FMD5248：10 首，`fmd5248`
-> - 最终可转移汇总：`build/hootcap/fmd-collection/`（448 个 MIDI）
+> - 最终可转移汇总：`build/hootcap/fmd-collection/`（420 个 MIDI）
 >
 > 当前总表以 [`FMD-STATUS.md`](FMD-STATUS.md) 为准；
 > 最终技术细节见 [`FMD-FINAL-NOTES.md`](FMD-FINAL-NOTES.md)。
@@ -679,7 +679,7 @@ OERS_018 已按 cycle 收口，B 基线 cap=0；AMA3 GS 是额外 24 首，不�
 
 ### 9.10 结档说明（不是未完成项）
 
-1. `VENUS_00`：HOOT 播放列表不含，按制作方占位/空曲处理；A 记为 `placeholder`，不计入 448 首成品。
+1. `VENUS_00`：HOOT 播放列表不含，按制作方占位/空曲处理；A 记为 `placeholder`，不计入 420 首成品。
 2. `OERS_018` 已按 `end=cycle` 收口：循环起点 3144、周期 7680、cutoff 10824，104.058 s / 3377 音；B 基线 cap=0。
 3. FMD5 已在 `build/hootcap/fmd5/` 完成 29 首（loop27/fe2），属于风雅线，不再是“排除未做”。
 4. EMD-98（ayayo2）/ ABIKO-98（sematte）已移出风雅，见 `drivers/emd98`、`drivers/abiko98`。

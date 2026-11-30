@@ -8,13 +8,13 @@ build/audit/fmd-collection-2026-11-27.zip
 ```
 
 ```text
-A 100
+A 72
 B 263
 FMD5 32
 FMD13 34
 FMD7 9
 FMD5248 10
-合计 448
+合计 420
 ```
 
 VENUS_00 为空占位，未计入；EMD-98 / ABIKO-98 已移出风雅。
@@ -121,7 +121,7 @@ T = max(T_k)
 ## 6. A/B
 
 ```text
-A 100
+A 72
 B 263
 358 回归：旧切点 358/358 不变
 5 首预期修正：AMA4_018/019、MAG-R_00、SAN_005/011

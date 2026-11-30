@@ -23,15 +23,18 @@ and get the music out.
 |---|---|---|---|---|
 | [**MMDR**](companies/leaf/) | LEAF | Run driver | Shizuku / Kizuato | ✅ **51 tracks**, cross-verified |
 | [**MS.COM**](drivers/mscom/) | LEAF | Run driver | Night Janki / Filsnown | ✅ **61 tracks** |
-| [**MMD**](drivers/mmd/) | KAJA (23 companies) | Static parse | 36 titles / 40 packs | ✅ **756 tracks** (GAL 460 / non-GAL 296) |
+| [**MMD**](drivers/mmd/) | KAJA (23 companies) | Static parse | 36 titles / 40 packs + `valkzr98` | ✅ **756 tracks** (GAL 460 / non-GAL 296) + **16** (`valkzr98`, 32 files in two variants) |
 | [**MDRV98**](drivers/dofmdx/) | D.O. / ZyX | Run driver + capture | 6 standalone packs + 11 B-route packs + 4 C-route titles | ✅ **117 tracks** (GS / MT-32) + **678** (B route) + **50** (C-route `.MUS`) + **507** (.MDT transcriptions) |
 | [**MSDRV4**](drivers/msdrv/) | Black Package | Run driver + capture | 7 packs (of 9) | ✅ **129 MIDIs** (82 tracks × GS / SC-88) |
 | [**FMP**](drivers/fmp/) | TGL / GIGA / Mugen | Run driver + capture | 21 packs (19 Onchikun + 2 FFMP ver1) | ✅ **573 MIDIs** (443 tracks, GS/SC-88/MT-32/SC-55) |
-| [**FUGA / FMD**](drivers/fugam/) | Fuga System et al. | Run driver + static sequencing | 34 packs / 8 branches | ✅ **420 tracks** (A 72 + B 263 + FMD13 34 + FMD5 32 + FMD5248 10 + FMD7 9) |
+| [**FUGA / FMD**](drivers/fugam/) | Fuga System et al. | Run driver + static sequencing | 34 packs / 8 branches | ✅ **429 tracks** (A 72 + B 272 + FMD13 34 + FMD5 32 + FMD5248 10 + FMD7 9) |
+| [**MFD / USMD**](drivers/mfd/) | melody | Run driver + capture | 6 packs (4 `.MFD` + 2 with plain `.MID`) | ✅ **178 MIDIs** (291373 notes, 48 PPQ + tempo map) |
+| [**RCM**](drivers/rcm/) | Micro Cabin / PSD / Wiz / Space Project / KSS | Static parse (**documented format**) | 7 works / 140 songs | ✅ **168 MIDIs** (one per source the packs actually have: MT-32 / CM-64 / GS / GM; 260193 notes / 225.6 min) |
+| [**IBGM**](drivers/ibgm/) | several (MIDI-to-FM converter) | Calibration (probe in, registers out) | 11 titles that ship plain `.MID` | 🟡 **in progress**: GM-to-FM table, SSG allocation and the 5-drum table extracted, no export yet |
 | [**Alice Soft**](companies/alicesoft/) | Alice Soft | Run engine | AmbivalenZ | ✅ 21 tracks (Windows side) |
 
-**1,913 full tracks + 678 B-route excerpts + 50 C-route excerpts + 507 .MDT transcriptions**
-(51 + 61 + 756 + 117 + 21 + 82 + 405 + 420), plus the driver analysis documents.
+**2,297 full tracks + 678 B-route excerpts + 50 C-route excerpts + 507 .MDT transcriptions**
+(51 + 61 + 756 + 117 + 21 + 82 + 405 + 420 + 178 + 36 + 21 + 9 + 140), plus the driver analysis documents.
 
 > **MDRV98 family coverage.** The same driver family ships in four forms:
 > standalone driver (`DOFMD_98.BIN` + `MDRV98`/`ZYXMD`) in **6 packs** — solved, 117 tracks;
