@@ -7,13 +7,21 @@ JSON schema modelled on Sierra's SCI1 patch files (`patchMap` / `patchKeyShift` 
 These are *not* hand-collected banks. They are the tables those drivers actually used when a game
 fed them a General MIDI file — captured from the running driver, program by program.
 
+> **2026-12-01 fix — operator order.** Both banks (and the `patches[].ops[]` in the JSONs) were
+> previously assembled straight from the OPN register order (`0x30, 0x34, 0x38, 0x3C`), which is
+> **OP1, OP3, OP2, OP4** — while WOPN slots are OP1, OP2, OP3, OP4. The middle two operators were
+> therefore swapped, which wrecks any patch whose carriers sit on OP2/OP3 (algorithms 4-6:
+> organs, strings, brass). All four banks were regenerated; every patch is now verified against the
+> driver's own register writes (`tools/gbgm_check_banks.py`, 128/128 for both drivers).
+> **If you downloaded a bank before this date, replace it.**
+
 | | IBGM | GBGM |
 |---|---|---|
 | Author | Kuni & T.Ike ("Music Driver & MIDIemulator") | — (binary has no strings at all) |
 | Target chip | **OPNA / YM2608** | **OPN / YM2203** (3 FM channels) |
 | Games | 11 titles: Sunsoft *明星之梦*, KSS *Striders*, Nihon Plantec *Ryouki* / *Ryouki2*, T2 *nzkykg*, Janis *gtriangl*, Great *sinwaden*, … | Glodia *ZAVAS II -メヒテの大予言-* |
 | Patch table | 128 programs; 5 builds share a byte-identical table, 2 builds have their own | 128 programs (111 unique) |
-| Percussion (driver) | **SSG only** (YM2608 SSG), **5** drum keys captured | **SSG only**, **15** drum keys captured |
+| Percussion (driver) | **RHY** (YM2608 hardware drums) on OPNA; SSG only as a fallback | **SSG only**, **15** drum keys captured |
 | Percussion (bank) | borrowed FM kit, 32 keys | borrowed FM kit, 32 keys (same one) |
 | Files | `ibgm.json`, `IBGM_GM.WOPN` | `gbgm.json`, `GBGM_GM.WOPN` |
 
@@ -88,23 +96,35 @@ GBGM has two quirks worth knowing if you reproduce this:
 * it needs the per-channel `B0 64 00 / B0 65 00 / E0 00 40` init events, otherwise it parses but
   never sounds.
 
-Channel routing is fixed, not dynamic: **MIDI ch 0–2 → FM**, **ch 3–5 → SSG**, **ch 9 → SSG drums**.
-Placing notes on ch 5–7 while all FM channels are free produces no FM notes at all — proof that
-there is no voice stealing or free-slot search, and that these soundtracks are hand-arranged for
-3 FM + 3 SSG voices.
+Channel routing is fixed, not dynamic — but the split is **per MIDI channel**, and the two drivers
+differ:
+
+| driver | FM | SSG | percussion |
+|---|---|---|---|
+| **IBGM** (OPNA / 86 board) | **ch 0–5** (6 slots; reset to nothing on ch≥3 if the machine is not OPNA) | **ch 6–8** (ch6→`0x04/05`, ch7→`0x02/03`, ch8→`0x00/01`; on an OPNA machine ch8 is taken by the drum engine and never sounds) | **ch 9 → RHY**; SSG drum stream only when RHY is absent |
+| **GBGM** (OPN) | **ch 0–2** (3 slots) | **ch 3–5** | **ch 9 → SSG drums** |
+
+Putting notes on a channel that is not in the table produces exactly nothing — proof that there is
+no voice stealing or free-slot search. (A 2026-12-01 full disassembly of IBGM confirmed this at the
+code level: `0x338A` is `and al,0x0F / cmp al,6 / jae 0x33B4`, with no allocation loop anywhere;
+see `drivers/ibgm/docs/IBGM-CODE.md`.)
 
 ## Limitations / honest caveats
 
-* **Percussion is not FM.** Both drivers drive drums through SSG, and both maps ship as
-  `percussion_ssg` (register values, not WOPN patches): IBGM covers keys 35/36/37/38/40, GBGM
-  covers 35-38 and 40-50. Key 39 and 51+ produce no writes at all. `percMap` stays empty for both
-  because there is no FM percussion to map to. **The WOPN banks still carry an FM drum kit** (borrowed
+* **Percussion is not FM.** IBGM on OPNA uses the chip's **RHY** (hardware drum section) - that is
+  what the driver actually plays; SSG drums are only its fallback when RHY is not detected, and the
+  `percussion_ssg` map shipped here is that fallback path. GBGM has no RHY path at all and uses SSG
+  (keys 35-38, 40-50). `percMap` stays empty for both because neither uses FM patches for drums. **The WOPN banks still carry an FM drum kit** (borrowed
   from an existing OPN bank, identical in both files) so drums are audible when a bank is used
   standalone — that kit is not what these drivers actually played.
 * **`velocityMap` is not measured.** We know both drivers apply velocity as a TL offset (they do not
   change the patch itself), but the exact curve has not been captured. The shipped map is flat
   (127 = no attenuation) and the flag `velocity_map_measured` is `false`. Treat it as "unknown",
   not as "identity".
+  ↳ **Update 2026-12-01 (IBGM only)**: the curve *is* known now — carriers get
+  `TL = max(0, 100 − (volume × velocity × 2) >> 8)` (volume = CC7, default 100); non-carriers keep
+  the patch TL. See `drivers/ibgm/docs/IBGM-CODE.md` §5.3. The shipped `velocityMap` was **not**
+  regenerated from it, so it still encodes "unknown".
 * **Program 127 of GBGM is a default patch**, not a real instrument: the driver returns its
   "no program change received" state (alg 0, TL 115) for 127. Kept as-is for fidelity.
 * **Only the melodic layer** is covered. SSG voice allocation, portamento and the drivers' own
