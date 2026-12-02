@@ -357,6 +357,11 @@ C = A + P        ← 不展开第二遍
 | `idol_p2_98` | **GS** | 三个配置都引 `.DAT`（就是我们的 RCP） |
 
 **产物：8 个目录 / 168 个 MIDI / 260 193 音符 / 225.6 分钟**（`xak3_98` 占两套）。
+
+**2026-12-01 追加**：`adndcok_98` / `adnddkok_98`（AD&D 金盒子两作）的 `.MID` 实为 RCM
+（头 `RCM-PC98V2.0(C)COME ON MUSIC`，扩展名却是 `.MID`），用 `tools/rcm2smf.py` 转换，
+**+33 个 MIDI**（14 + 19）→ `build/hootcap/rcm/[PC-9801] AD&D …(OPN)/`。
+RCM 累计 **201 个 MIDI / 10 个目录**。
 目录名沿用 HOOT 的作品名，括号里就是该目录的音源。
 
 各变体的初始化差异：

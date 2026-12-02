@@ -432,11 +432,16 @@ SC-88 版普遍比 SC-55 版长 0.5–1%（循环点差 40 tick 左右），是 
 - `rekiai_98`：13 首（`S_DANGER`、`S_DARK`、`S_ENDM`、`S_ENDS`、`S_ETC1/2/3`、`S_H`、
   `S_MUSIC`、`S_NEGA1/2/3`、`S_OPEN`、`S_ROLL`），`S_POSI`/`S_SHOUKO` 空。
 
-**未完成**：时长全部顶在 `max_ticks=60000` 的上限（838.0 / 750.9 / 489.0 …
-是同一个 cap 的不同 Timer B 换算），说明**循环/结束点还没检测**——和其余 MSDRV4
-批量一样，需要补「循环检测」才能得到真实时长。
+**已补齐（2026-12-02）**：这两包原先顶在 `max_ticks=60000`，是因为容器前端没做「循环/结束点检测」。现在 `build/msdrv_containers.py` 已接上与 `msdrv_export3.py` 相同的口径：
+Timer B 实时时长（`tick_times`）+ 音符指纹找整曲结束点（`msdrv_export2.find_song_end`）后截断。
 
-**产物**：`build/hootcap/msdrv/stjan2_98/`、`build/hootcap/msdrv/rekiai_98/`。
+重跑结果：
+
+* `stjan2_98`：10 首，**28.8–127.8 秒**（`INITIAL.BM2` 空）；
+* `rekiai_98`：13 首，**28.8–166.7 秒**（`S_POSI` / `S_SHOUKO` / `INITIAL` / `INITDEV` 空）。
+  此前 `838.0 / 750.9 / 489.0` 秒那种数字都是同一个 cap 的不同 Timer B 换算，现已消失。
+
+**产物**：`build/hootcap/msdrv/ストリート麻雀2/`、`build/hootcap/msdrv/轢愛/`（按作品名分目录）。
 
 **已完成**：容器前端见上一节（uild/msdrv_containers.py）。
 

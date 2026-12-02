@@ -54,7 +54,8 @@ GM = [
     'Telephone Ring', 'Helicopter', 'Applause', 'Gunshot',
 ]
 REG_GROUPS = (0x00, 0x10, 0x20, 0x30, 0x40, 0x50)
-SLOT_OFFSET = (0x00, 0x04, 0x08, 0x0C)      # WOPN 槽位 = 寄存器地址序
+REG_OFFSET = (0x00, 0x04, 0x08, 0x0C)      # 驱动寄存器顺序 = OP1,OP3,OP2,OP4
+SLOT_OFFSET = (0x00, 0x08, 0x04, 0x0C)     # WOPN 槽位顺序 = OP1,OP2,OP3,OP4（换回中间两个）
 
 
 def segments():
@@ -106,7 +107,7 @@ def carriers(alg):
 def shift_for(regs):
     """和 IBGM 那套一致：按载波振幅之和反算提升量，封顶 +9 dB。"""
     alg = regs.get(0xB0, 0) & 7
-    amp = sum(10 ** (-regs.get(0x40 + SLOT_OFFSET[c], 0) * 0.75 / 20.0) for c in carriers(alg))
+    amp = sum(10 ** (-regs.get(0x40 + REG_OFFSET[c], 0) * 0.75 / 20.0) for c in carriers(alg))
     if amp <= 0:
         return 0
     db = min(9.0, 20 * math.log10(0.90 / amp))

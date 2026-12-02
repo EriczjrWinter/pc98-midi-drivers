@@ -70,7 +70,10 @@ def build_inst(p, s):
     b[34] = 0
     b[35] = s.get(0xB0, 0)
     b[36] = 0
-    for slot, off in enumerate((0x00, 0x04, 0x08, 0x0C)):     # WOPN 槽位 = 寄存器地址序
+    # ★ 算子顺序：驱动的寄存器顺序是 0x30,0x34,0x38,0x3C = **OP1,OP3,OP2,OP4**，
+    #   而 WOPN 的槽位顺序是 OP1,OP2,OP3,OP4 —— 必须把 OP2/OP3 换回来。
+    #   （2026-12-01 修：之前按寄存器序直接写，两个中间算子被对调，音色是错的。）
+    for slot, off in enumerate((0x00, 0x08, 0x04, 0x0C)):
         base = 0x30 + off
         for k, delta in enumerate((0x00, 0x10, 0x20, 0x30, 0x40, 0x50)):
             b[37 + slot * 7 + k] = s.get(base + delta, 0)
@@ -95,6 +98,7 @@ def main():
     ap.add_argument('--pack', default='photog_98', help='用哪个 build 的标定（默认 photog_98）')
     ap.add_argument('--out', default='IBGM_GM.WOPN')
     ap.add_argument('--check', action='store_true', help='只比对各 build 标定是否一致')
+    ap.add_argument('--raw', action='store_true', help='不做电平归一（生成 *_raw 版）')
     a = ap.parse_args()
     if a.check:
         check()
@@ -119,7 +123,9 @@ def main():
         alg = s.get(0xB0, 0) & 7
         tl = [s.get(0x40 + o, 0) for o in (0, 4, 8, 12)]
         amp = sum(10 ** (-tl[c] * 0.75 / 20.0) for c in carriers(alg))
-        shift = max(0, int(round(min(MAX_BOOST_DB, 20 * math.log10(TARGET_SUM / amp)) / 0.75))) if amp else 0
+        shift = 0 if a.raw else (
+            max(0, int(round(min(MAX_BOOST_DB, 20 * math.log10(TARGET_SUM / amp)) / 0.75)))
+            if amp else 0)
         for o in (0, 4, 8, 12):
             if 0x40 + o in s:
                 s[0x40 + o] = max(0, s[0x40 + o] - shift)

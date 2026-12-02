@@ -21,7 +21,10 @@
    "35/36": "纯音（0x88 → bit3=1 关掉 noise A）",
    "37/38/40": "tone+noise（0x80 → 低 6 位全 0 = 全开）"
   },
-  "one_at_a_time": "靠 VOL：只给当前通道写非零音量（0x10），其余通道为 0；不是靠 MIXER"
+  "one_at_a_time": "靠 VOL：只给当前通道写非零音量（0x10），其余通道为 0；不是靠 MIXER",
+  "path": "**无 RHY 机器的兜底路径**：IBGM 在 OPNA（能力位 bit3=1）上用 YM2608 硬件鼓（RHY），这张表只在 0x2E82 的 test [0x781],8 失败时才参与。86 板上完全不生效。",
+  "bounds": "驱动对 note 没有边界检查（0x2E82 只对 0x23-0x32 检查过一次优先级），note>50 会读到表后的 SSG 位图（六面鼓齐发 + 写 reg 0xFF）。复刻实现的对照结果见 docs/IBGM-CODE.md §5.6 / §11。",
+  "spec": "drivers/ibgm/docs/IBGM-CODE.md（2026-12-01 全量反汇编的权威规格）"
  },
  "35": {
   "tone": [

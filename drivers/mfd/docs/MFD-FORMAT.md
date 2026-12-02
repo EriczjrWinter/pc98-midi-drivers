@@ -411,7 +411,7 @@ NSC01（不循环）：
 > 这属于代码复用，不是资源不足。）note-off 走"活动音符表"照发，
 > 于是录制里只剩 off、没有 on。
 > 代码里**没有** `cmp 15`，也不需要——详见
-> [MFD-EXE-HANDOFF.md](MFD-EXE-HANDOFF.md) §12.9–12.10。
+> [MFD-EXE-SESSIONS.md](MFD-EXE-SESSIONS.md) §12.9–12.10。
 
 
 每个文件都有**且仅有一个 ch15 音符**（note 72、vel 86、86 tick），
