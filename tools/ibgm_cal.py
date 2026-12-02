@@ -129,9 +129,13 @@ def main():
             segs.append({'tone': dict(sorted(cur.items())), 'keyon': v})
             cur = {}
     out = args.out or os.path.join(tmp, 'cal_%s.json' % probe_name.replace('.MID', '').lower())
-    json.dump({'probe': probe_name, 'calls': calls, 'writes': pr[:60000],
-               'segs': segs[:400], 'bands': bands(pr)},
+    # 注意：以前这里把 writes 截断到 60000 条、segs 截断到 400 段，导致鼓多的曲子
+    # （写入能到 6 万+）统计不全——RHY 写入被截掉过。现在全量落盘。
+    json.dump({'probe': probe_name, 'calls': calls, 'writes': pr,
+               'segs': segs, 'bands': bands(pr)},
               open(out, 'w', encoding='utf-8'), ensure_ascii=False)
+    if len(pr) > 60000:
+        print('注意：本次写入 %d 条，已全量落盘（旧版会截断到 60000）' % len(pr))
     print('段数（按 key-on 切）: %d，写入 %s' % (len(segs), out))
     if segs:
         s = segs[0]

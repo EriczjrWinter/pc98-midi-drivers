@@ -29,12 +29,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 允许的文件类型（其余一律视为可疑）
 OK_EXT = {'.py', '.md', '.json', '.csv', '.txt', '.yml', '.yaml', '.cfg',
-          '.toml', '.gitignore', '.gitattributes', '.png', '.jpg'}
+          '.toml', '.gitignore', '.gitattributes', '.png', '.jpg',
+          '.c', '.cc', '.cpp', '.h', '.hpp'}      # 自编译核心的封装源码
 
-# 明确允许的二进制派生数据（音色库），且只允许出现在这些前缀下
-# 理由：.wopn 不是游戏本体/驱动，是从驱动标定出的成品音色库，属于公开交付物
-BINARY_OK_EXT = {'.wopn'}
-BINARY_OK_PREFIX = ('community/', 'drivers/ibgm/tables/', 'drivers/gbgm/tables/')
+# 明确允许的二进制派生数据，且只允许出现在这些前缀下
+# - .wopn：从驱动标定出的成品音色库（不是游戏本体/驱动）
+# - .dll ：IBGM 渲染用的双 OPNA 核心（fmgen 封装，自编译；许可见 drivers/ibgm/core/）
+BINARY_OK_EXT = {'.wopn', '.dll'}
+BINARY_OK_PREFIX = ('community/', 'drivers/ibgm/tables/', 'drivers/gbgm/tables/',
+                    'drivers/ibgm/core/')
 
 # 上传时排除的文件（只在本地维护，不适合公开）
 # - HANDOFF / NEXT：交接文档，时效性强且含协作细节
@@ -70,6 +73,10 @@ REQUIRED = [
     'community/pc98-gm-fm/gbgm.json',
     'community/pc98-gm-fm/IBGM_GM.WOPN',
     'community/pc98-gm-fm/GBGM_GM.WOPN',
+    'drivers/ibgm/core/necopna_fmgen.dll',
+    'drivers/ibgm/core/LICENSE-fmgen.txt',
+    'drivers/ibgm/tables/ibgm_code_tables.json',
+    'drivers/ibgm/tables/ibgm_preamble.json',
 ]
 
 
@@ -153,7 +160,7 @@ def main():
             else:
                 bad.append(f)
     if binary_ok:
-        print('\n明确允许的二进制派生数据（.wopn 音色库）:')
+        print('\n明确允许的二进制派生数据（.wopn 音色库 / .dll 渲染核心）:')
         for f in binary_ok:
             print('   ', f)
 
