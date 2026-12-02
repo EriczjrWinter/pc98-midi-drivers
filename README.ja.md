@@ -31,7 +31,7 @@ PC-98 のゲーム音楽の多くは「**データ + ドライバ**」という�
 | [**FUGA / FMD**](drivers/fugam/) | 風雅システム ほか | ドライバ実行 + 静的シーケンス | 34 パック / 8 分岐 | ✅ **429 曲**（A 72 + B 272 + FMD13 34 + FMD5 32 + FMD5248 10 + FMD7 9） |
 | [**MFD / USMD**](drivers/mfd/) | melody | ドライバ実行 + 取り出し | 6 パック（`.MFD` 4 + 現成 `.MID` 2） | ✅ **178 MIDI**（291373 音符、48 PPQ + tempo イベント） |
 | [**RCM**](drivers/rcm/) | Micro Cabin / PSD / Wiz / Space Project / KSS | 静的解析（**公開フォーマット**） | 7 作品 / 140 曲 | ✅ **168 MIDI**（パックに実在する音源ぶん：MT-32 / CM-64 / GS / GM；260193 音符 / 225.6 分） |
-| [**IBGM**](drivers/ibgm/) | 複数（MIDI→FM 変換器） | キャリブレーション（プローブ→レジスタ） | 11 作品（標準 `.MID` のみ） | 🟡 **調整中**：GM→FM 音色表 128 行・SSG 割当・ドラム 5 音を抽出、書き出しは未 |
+| [**IBGM**](drivers/ibgm/) | 複数（MIDI→FM 変換器） | キャリブレーション + 全量逆アセンブル | 11 作品（標準 `.MID` のみ） | ✅ **218 曲** + GM→FM 音色表 128 行 + `community/pc98-gm-fm/`。**コードレベルで復刻**（78/78 曲がレジスタ一致、WAV はサンプル一致）、デュアル OPNA コアを `drivers/ibgm/core/` に同梱 |
 | [**Alice Soft**](companies/alicesoft/) | Alice Soft | エンジン実行 | 二律背反 | ✅ 21 曲（Windows 側） |
 
 **合計 2297 曲 + B ルート 678 曲 + C ルート 50 曲 + .MDT 転写 507 曲**（51 + 61 + 756 + 117 + 21 + 82 + 405 + 420 + 178 + 36 + 21 + 9 + 140）、
@@ -195,7 +195,22 @@ tools/           ダウンロード、分類、クラスタリング、照合、
 - [VGMRips · PC-98 Sound Drivers](https://vgmrips.net/w/index.php?title=PC-98_Sound_Drivers)
 - [PMD ソース](https://github.com/d2mirrors/pmd) —— FM 側の標準ドライバ
 
+## 謝辞
+
+- **fmgen**（FM Sound Generator, © cisc 1998/2003）—— IBGM / NECOPN 復刻の YM2608 コア。
+  `drivers/ibgm/core/necopna_fmgen.dll` はそれを基にした**デュアル OPNA ラッパー**
+  （1 ハンドルに 2 チップ）で、本プロジェクトが自前でビルドしたもの。ライセンス原文は
+  `drivers/ibgm/core/LICENSE-fmgen.txt`、改変内容は `LICENSE-fmgen.zh.md` に記載。
+  条項どおり、出典明記・フリー配布・改変点の明示を行っています。
+- **NP21/W**（PC-98 エミュレータ）—— 上記 fmgen 移植版の出所。OPNA 側の挙動は
+  この実装と実機録音に合わせて詰めました。
+- **Neko Project II** 系譜、および **ymfm / Nuked-OPN2** の作者各位 —— 各ドライバの
+  突き合わせに使ったもう一組の参照コア。
+- **HOOT** —— 900 作品以上を動かせる仿真環境で、本プロジェクトの実機参照物。
+
 ## 著作権
 
 ゲームデータ、ドライバ、音楽の著作権は各権利者に帰属します。
 本リポジトリは**解析・変換コード**と、データから導出した**形式の文書**のみを含みます。
+`drivers/ibgm/core/` のレンダリングコアは自前ビルドの成果物（ライセンスは同ディレクトリ）、
+リズム用サンプルは再配布しません。

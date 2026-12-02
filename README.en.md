@@ -30,7 +30,7 @@ and get the music out.
 | [**FUGA / FMD**](drivers/fugam/) | Fuga System et al. | Run driver + static sequencing | 34 packs / 8 branches | ✅ **429 tracks** (A 72 + B 272 + FMD13 34 + FMD5 32 + FMD5248 10 + FMD7 9) |
 | [**MFD / USMD**](drivers/mfd/) | melody | Run driver + capture | 6 packs (4 `.MFD` + 2 with plain `.MID`) | ✅ **178 MIDIs** (291373 notes, 48 PPQ + tempo map) |
 | [**RCM**](drivers/rcm/) | Micro Cabin / PSD / Wiz / Space Project / KSS | Static parse (**documented format**) | 7 works / 140 songs | ✅ **168 MIDIs** (one per source the packs actually have: MT-32 / CM-64 / GS / GM; 260193 notes / 225.6 min) |
-| [**IBGM**](drivers/ibgm/) | several (MIDI-to-FM converter) | Calibration (probe in, registers out) | 11 titles that ship plain `.MID` | 🟡 **in progress**: GM-to-FM table, SSG allocation and the 5-drum table extracted, no export yet |
+| [**IBGM**](drivers/ibgm/) | several (MIDI-to-FM converter) | Calibration + full disassembly | 11 titles that ship plain `.MID` | ✅ **218 tracks** + 128-entry GM-to-FM table + `community/pc98-gm-fm/`; **code-level reimplementation** (78/78 songs register-identical, sample-identical WAV), dual-OPNA render core in `drivers/ibgm/core/` |
 | [**Alice Soft**](companies/alicesoft/) | Alice Soft | Run engine | AmbivalenZ | ✅ 21 tracks (Windows side) |
 
 **2,297 full tracks + 678 B-route excerpts + 50 C-route excerpts + 507 .MDT transcriptions**
@@ -194,8 +194,23 @@ tools/           download, triage, clustering, cross-reference, conversion
 - [VGMRips · PC-98 Sound Drivers](https://vgmrips.net/w/index.php?title=PC-98_Sound_Drivers)
 - [PMD source](https://github.com/d2mirrors/pmd) — the standard FM driver
 
+## Credits
+
+- **fmgen** (FM Sound Generator, © cisc 1998/2003) — the YM2608 core behind the IBGM / NECOPN
+  reimplementations. `drivers/ibgm/core/necopna_fmgen.dll` is a **dual-OPNA wrapper** built on it
+  (one handle, two chips), compiled for this project; the original licence text is in
+  `drivers/ibgm/core/LICENSE-fmgen.txt` and the list of changes in `LICENSE-fmgen.zh.md`.
+  Attribution, free distribution and a note of modifications, as the licence requires.
+- **NP21/W** (PC-98 emulator) — where that fmgen port comes from; its OPNA behaviour is what
+  the OPNA side was aligned against.
+- **Neko Project II** lineage and the authors of **ymfm / Nuked-OPN2** — the alternative
+  reference cores used while cross-checking drivers.
+- **HOOT** — a runnable emulation of 900+ titles and this project's real-hardware reference.
+
 ## Copyright
 
 Game data, drivers and music remain the property of their respective owners.
 This repository contains only **analysis and conversion code** and
-**format documentation derived from the data**.
+**format documentation derived from the data**; the render core under
+`drivers/ibgm/core/` is a self-compiled artifact (see that directory for its licence),
+and drum samples are not redistributed.

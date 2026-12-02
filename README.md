@@ -42,7 +42,7 @@ PC-98 的游戏音乐，很多是「**数据 + 驱动**」的结构：数据只�
 | [**FUGA / FMD**](drivers/fugam/) | 風雅システム ほか | 运行驱动 + 静态音序 | 34 包 / 8 分支 | ✅ **429 首**（A 72 + B 272 + FMD13 34 + FMD5 32 + FMD5248 10 + FMD7 9） |
 | [**MFD / USMD**](drivers/mfd/) | melody | 运行驱动 + 抓包 | 6 包（4 包 `.MFD` + 2 包现成 `.MID`） | ✅ **178 个 MIDI**（291 373 音符；48 PPQ + tempo 事件）；`MFD.EXE` 前端已打通到「解析成功」 |
 | [**RCM**](drivers/rcm/) | Micro Cabin / PSD / Wiz / Space Project / KSS | 静态解析（**公开格式**，无驱动可拆） | 7 部 / 140 首 | ✅ **168 个 MIDI**（按实际音源：MT-32 / CM-64 / GS / GM；260 193 音符 / 225.6 分） |
-| [**IBGM**](drivers/ibgm/) | 多家（MIDI→FM 转换器） | 标定（喂探针抓寄存器） | 10 部（photog 用户已收藏排除） | ✅ **218 首**（2026-11-30）+ 128 行 GM→FM 表 + SSG 分配/鼓表 + `community/pc98-gm-fm/` |
+| [**IBGM**](drivers/ibgm/) | 多家（MIDI→FM 转换器） | 标定 + 全量反汇编 | 10 部（photog 用户已收藏排除） | ✅ **218 首** + 128 行 GM→FM 表 + `community/pc98-gm-fm/`。**代码级复刻**（78/78 首寄存器一致、WAV 逐采样相同），双 OPNA 渲染核心随仓库带在 `drivers/ibgm/core/` |
 | [**Alice Soft**](companies/alicesoft/) | Alice Soft | 跑引擎 | 二律背反 | ✅ 21 首（Windows 侧） |
 
 **合计 2297 首完整曲目 + 678 首 B 路线片段 + 50 首 C 路线片段 + 507 首 .MDT 转录**
@@ -204,7 +204,19 @@ tools/           下载、分诊、聚类、对照、转换
 - [VGMRips · PC-98 Sound Drivers](https://vgmrips.net/w/index.php?title=PC-98_Sound_Drivers)
 - [PMD 源码](https://github.com/d2mirrors/pmd) —— FM 侧的标准驱动
 
+## 致谢
+
+- **fmgen**（FM Sound Generator, © cisc 1998/2003）—— IBGM / NECOPN 复刻的 YM2608 核心。
+  `drivers/ibgm/core/necopna_fmgen.dll` 是基于它的**双 OPNA 封装**（一个 handle 两颗芯片），
+  由本项目自行编译；许可原文在 `drivers/ibgm/core/LICENSE-fmgen.txt`，改动声明见同目录
+  `LICENSE-fmgen.zh.md`。按条款要求署名、免费分发、注明改动。
+- **NP21/W**（PC-98 模拟器）—— 上述 fmgen 移植版本的来源；`fmgen` 的 OPNA 行为也是靠它
+  与实机录音对齐的。
+- **Neko Project II** 谱系与 **ymfm / Nuked-OPN2** 的各位作者 —— 各驱动对拍时用的另一组参照核心。
+- **HOOT** —— 九百多部作品的可运行仿真，本项目的实机对照物。
+
 ## 版权
 
 游戏数据、驱动、音乐版权归原权利人所有。
-本仓库只含**分析与转换代码**和由数据推导出的**格式文档**。
+本仓库只含**分析与转换代码**和由数据推导出的**格式文档**；
+`drivers/ibgm/core/` 下的渲染核心是自编译产物（许可见该目录），鼓采样不随仓库分发。
