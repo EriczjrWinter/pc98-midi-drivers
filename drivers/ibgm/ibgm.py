@@ -253,7 +253,8 @@ def _map_drum(note: int) -> int:
 class IbgmPlayer:
     def __init__(self, tables=None, preamble=None, rhythm=True, opna=None,
                  fix_fm2=True, fix_rhy_oob=True, fix_ssg_a=True,
-                 fix_volume=True, fix_noteoff=True, remap_channels=False, fix_drum_map=False, gm_extras=True,
+                 fix_volume=True, fix_noteoff=True, remap_channels=False, fix_drum_map=False,
+                 gm_extras=True, poly=False,
                  fix_retrigger=True):
         """rhythm=False：没有 RHY 的机器 → 走 SSG 鼓兜底；
         opna=False：不是 86 板（YM2203 / 26K）→ ch3-5 完全不出声、不做 pan。"""
@@ -292,6 +293,16 @@ class IbgmPlayer:
         self.fix_drum_map = fix_drum_map
         self.gm_extras = gm_extras
         self.fix_retrigger = fix_retrigger
+        self.poly = poly
+        self.poly_lane = {}        # (通道, 音高) -> 借来的槽
+        self.ch_pan = {}           # 通道 -> CC10 原始值
+        self.ch_prog = {}          # 通道 -> program（与槽分离，防借用污染）
+        self.ch_vol = {}           # 通道 -> CC7
+        self.ch_expr = {}          # 通道 -> CC11
+        self.lane_since = {}       # 槽 -> 最近一次 key-on 的 tick（抢占用）
+        self.lane_pan = {}         # 槽 -> 最后写过的声像寄存器值
+        self.poly_steals = 0       # 抢占次数
+        self.poly_min_age = 8      # 抢占的最小存活 tick（防和弦抖动）
         self.master_tl = 0
         self.chmap = {}
         # 动态溢出分配（remap_channels == 'dynamic' 时用）
@@ -352,6 +363,11 @@ class IbgmPlayer:
         self.cur_tick = tick
 
     # ---- FM 音量/TL（0x2B1F） ----
+    @staticmethod
+    def _pan_value(val):
+        """CC10 原始值 → OPN 声像寄存器（驱动只用 L/C/R 三档）。"""
+        return 0x80 if val < 0x20 else (0xC0 if val < 0x60 else 0x40)
+
     def write_tl(self, ch):
         s = self.slots[ch]
         mask = self.carrier_mask[s.alg & 7]
@@ -446,6 +462,66 @@ class IbgmPlayer:
         self.slots[ch].fnum_extra = 0x8000
         self.key_off(ch)
 
+    # ---- 同通道 poly：借空闲 FM 槽 -------------------------------------
+    def _poly_pick(self, ch):
+        """在 FM 槽 0-5 里找一个当前没在响的（不碰 SSG）。"""
+        for lane in range(6):
+            if lane != ch and not self.slots[lane].keyed:
+                return lane
+        if self.poly == 'steal':
+            # NECOPN 的抢占顺序：通道号大的先牺牲，同通道号取最老；
+            # 受害者通道号比新音还小 → 不抢（低号通道受保护，旋律通常在 ch0）。
+            # 额外加 poly_min_age：刚起音的音不抢，避免和弦自己踩自己。
+            cand = []
+            for lane in range(6):
+                if not self.slots[lane].keyed:
+                    continue
+                age = self.cur_tick - self.lane_since.get(lane, 0)
+                if age < self.poly_min_age:
+                    continue
+                owner = self.slots[lane].note        # 驱动里 slot.note 存的是通道号
+                cand.append((owner, age, lane))
+            if cand:
+                owner, age, lane = max(cand, key=lambda t: (t[0], -t[1]))
+                if owner >= ch:                      # 从号大（或同号）的抢
+                    self.poly_steals += 1
+                    self.key_off(lane)
+                    self.slots[lane].fnum_extra = 0
+                    for k in [k for k, v in self.poly_lane.items() if v == lane]:
+                        self.poly_lane.pop(k, None)
+                    return lane
+        return None
+
+    def _poly_on(self, ch, lane, note, vel):
+        sl = self.slots[lane]
+        sl.ch = ch
+        sl.program = self.ch_prog.get(ch, self.slots[ch].program) & 0x7F
+        sl.volume = self.ch_vol.get(ch, self.slots[ch].volume)
+        sl.expr = self.ch_expr.get(ch, self.slots[ch].expr)
+        sl.note = ch
+        sl.raw = note
+        sl.set_velocity(vel)
+        sl.note_byte = self._note_byte(note)
+        sl.vib = 0
+        sl.fnum_extra = 0
+        sl.held = False
+        self.load_voice(lane)
+        self.poly_lane[(ch, note)] = lane
+        self.write_tl(lane)
+        if self.opna and lane < 6:
+            want = self._pan_value(self.ch_pan.get(ch, 0x40))
+            if self.lane_pan.get(lane) != want:
+                self._w(lane, 0xB4 + lane, want)
+                self.lane_pan[lane] = want
+        self.fm_fnum(lane, keyon=True)
+
+    def _poly_release(self, ch):
+        for key in [k for k in self.poly_lane if k[0] == ch]:
+            lane = self.poly_lane.pop(key)
+            self.key_off(lane)
+            self.slots[lane].fnum_extra = 0
+            self.slots[lane].held = False
+
     def _key(self, ch, data):
         """0x2841 的 key 寄存器写入。
 
@@ -465,6 +541,7 @@ class IbgmPlayer:
             self._w0(0x28, (data & 0xF0) | (ch + 1))   # 照抄驱动（哑）
 
     def key_on(self, ch):
+        self.lane_since[ch] = self.cur_tick
         # 0x2841：ch>=3 的 key on/off 也要求 OPNA（bit3）
         if self.fix_retrigger and ch < 6 and self.slots[ch].keyed:
             # 0x2CB5 的分支：通道已在响 → 先 key off，才能重触发包络
@@ -712,8 +789,10 @@ class IbgmPlayer:
             return
         ch = ev.ch
         # 通道规划要在 'ch > 9 丢掉' 之前做，否则 ch10-15 永远到不了这里
+        from_ov = False
         if ch >= 10 and self.remap_channels == 'dynamic':
             ch = self._ov(ch, ev)
+            from_ov = True
             if ch is None:
                 return
         elif self.chmap:
@@ -726,10 +805,41 @@ class IbgmPlayer:
         if k == 'pc':
             if ch < 9:
                 s.program = ev.a & 0x7F
+                self.ch_prog[ch] = ev.a & 0x7F
             return
         if k == 'note':
             if ch < 6:
                 if ev.b:
+                    # 槽可能被溢出音/poly 借用过：先把本通道的音色/音量/表情恢复回来。
+                    # 但溢出音自己映射过来的事件不能恢复（它要用自己的音色）。
+                    if from_ov:
+                        pass
+                    elif ch in self.ch_prog:
+                        s.program = self.ch_prog[ch]
+                    if not from_ov:
+                        if ch in self.ch_vol:
+                            s.volume = self.ch_vol[ch]
+                        if ch in self.ch_expr:
+                            s.expr = self.ch_expr[ch]
+                    # 自己的槽若被溢出音占着：先停掉它，固定通道永远优先拿回自己的槽
+                    if ((not from_ov) and self.opna and ch < 6
+                            and (self.poly or self.chmap or self.remap_channels == 'dynamic')):
+                        want = self._pan_value(self.ch_pan.get(ch, 0x40))
+                        if self.lane_pan.get(ch) != want:
+                            self._w(ch, 0xB4 + ch, want)
+                            self.lane_pan[ch] = want
+                    if (not from_ov) and self.ov_owner.get(ch) is not None:
+                        self.ov_owner.pop(ch, None)
+                        self.ov_order.pop(ch, None)
+                        for k in [k for k, v in self.ov_lane.items() if v == ch]:
+                            self.ov_lane.pop(k, None)
+                        self.key_off(ch)
+                        s.fnum_extra = 0
+                    if self.poly and s.keyed and s.raw != ev.a:
+                        lane = self._poly_pick(ch)
+                        if lane is not None:
+                            self._poly_on(ch, lane, ev.a, ev.b)
+                            return
                     s.note = ch
                     s.raw = ev.a
                     s.set_velocity(ev.b)
@@ -739,6 +849,16 @@ class IbgmPlayer:
                     self.load_voice(ch)
                     self.fm_fnum(ch, keyon=True)
                 else:
+                    if self.poly:
+                        lane = self.poly_lane.pop((ch, ev.a), None)
+                        if lane is not None:
+                            if self.gm_extras and self.slots[ch].sustain:
+                                self.slots[lane].held = True      # 踏板踩着：先挂着
+                                self.poly_lane[(ch, ev.a)] = lane
+                                return
+                            self.key_off(lane)
+                            self.slots[lane].fnum_extra = 0
+                            # 不 return：本通道自己的槽如果有同一个音也要放掉
                     # 驱动是"软释放"（0x3593 调 0x2B70，力度归零才 key off），
                     # 复刻这里直接 key off：GM 文件常用"先 on 新音、再 off 旧音"的
                     # 同 tick 顺序，那样会把刚起的新音立刻掐掉（HIRAGI_06 的整段静音）。
@@ -760,7 +880,17 @@ class IbgmPlayer:
                 elif not self.rhythm:
                     self._w0(0x08, 0)          # 关 SSG 鼓（通道 A 音量）
                 return
-            # ch 6-8 → SSG
+            # ch 6-8 → SSG：固定映射优先。占着这个槽的溢出音直接作废，
+            # 否则它后面的 note-off 会把 ch6-8 的音掐掉。
+            if self.ov_owner.get(ch) is not None:
+                self.ov_owner.pop(ch, None)
+                self.ov_order.pop(ch, None)
+                for k in [k for k, v in self.ov_lane.items() if v == ch]:
+                    self.ov_lane.pop(k, None)
+                self.slots[ch].phase = 0xFF
+                self.slots[ch].note = 0
+                self.slots[ch].level = 0
+                self._w0(self.SSG_CH[ch][1], 0)     # 音量归零（SSG 音量寄存器是芯片全局的）
             s.set_velocity(ev.b)
             if ev.b:
                 s.raw = ev.a
@@ -828,9 +958,14 @@ class IbgmPlayer:
                 self.ov_serial += 1
                 self.ov_order[lane] = self.ov_serial
                 sl = self.slots[lane]
-                sl.program = self.ov_prog.get(ch, 0)
-                if ch in self.ov_vol:
-                    sl.volume = self.ov_vol[ch]
+                sl.program = self.ov_prog.get(ch, 0) & 0x7F
+                sl.volume = self.ov_vol.get(ch, 0x64)
+                sl.expr = self.ch_expr.get(ch, 0x7F)
+                if self.opna and lane < 6:
+                    want = self._pan_value(self.ch_pan.get(ch, 0x40))
+                    if self.lane_pan.get(lane) != want:
+                        self._w(lane, 0xB4 + lane, want)
+                        self.lane_pan[lane] = want
             return lane
         lane = self.ov_lane.pop(key, None)
         if lane is not None and self.ov_owner.get(lane) == key:
@@ -876,6 +1011,7 @@ class IbgmPlayer:
                     s.sens = val
                 return
             if cc == 10:
+                self.ch_pan[ch] = val
                 if ch < 6 and self.opna:
                     pan = 0x80 if val < 0x20 else (0xC0 if val < 0x60 else 0x40)
                     self._w(ch, 0xB4 + ch, pan)
@@ -887,6 +1023,13 @@ class IbgmPlayer:
                 if s.rpn == 0 and val == 0:
                     s.sens = s.sens & 0x7F
                 return
+            return
+        if cc == 10:                               # 声像
+            self.ch_pan[ch] = val
+            if ch < 6 and self.opna:
+                v = self._pan_value(val)
+                self._w(ch, 0xB4 + ch, v)
+                self.lane_pan[ch] = v
             return
         if cc == 11:                               # 表情
             s.expr = val
@@ -902,11 +1045,14 @@ class IbgmPlayer:
                 s.held = False
                 if ch < 6:
                     self.key_off(ch)
+            if not s.sustain:
+                self._poly_release(ch)
             return
         if cc in (0x78, 0x7B):                     # All Sound Off / All Notes Off
             s.held = False
             if ch < 6:
                 self.key_off(ch)
+            self._poly_release(ch)
             return
         if cc == 0x79:                             # Reset All Controllers
             s.volume, s.expr, s.mod, s.sustain = 0x64, 0x7F, 0, False
@@ -1084,6 +1230,8 @@ def main():
     ap.add_argument('--no-opna', action='store_true', help='模拟非 86 板（ch3-5 不出声、不做 pan）')
     ap.add_argument('--no-gm-extras', action='store_true',
                     help='关掉 CC1/CC11/CC64/CC120-123 与 GS/GM Reset 支持')
+    ap.add_argument('--poly', choices=('off', 'borrow', 'steal'), default='off',
+                    help='同通道多声部：off / borrow（借空槽）/ steal（没空槽就抢）；不碰 SSG')
     ap.add_argument('--remap-dynamic', action='store_true',
                     help='ch10-15 按“当下有没有在用”动态分配/抢占（NECOPN 式补偿）')
     ap.add_argument('--remap', action='store_true',
@@ -1119,6 +1267,8 @@ def main():
                    if not args.faithful else False,
                    fix_drum_map=args.gm_drums and not args.faithful,
                    gm_extras=not args.faithful and not args.no_gm_extras,
+                   poly=({'borrow': True, 'steal': 'steal'}.get(args.poly, False))
+                   if not args.faithful else False,
                    fix_retrigger=not args.faithful)
     out = p.render(data, max_seconds=args.max_seconds, max_loops=args.max_loops)
     print('曲: %s  寄存器写 %d 条（%.2f 秒）' % (Path(args.song).name, len(out), out[-1][0] if out else 0))
